@@ -39,10 +39,17 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure release does not already exist
+      - name: Ensure release and tag do not already exist
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          if gh release view "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
-            echo "::error::Release ${{ steps.version.outputs.tag }} already exists"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists"
+            exit 1
+          fi
+          existing_tag=$(git ls-remote --tags origin "refs/tags/$TAG")
+          if [ -n "$existing_tag" ]; then
+            echo "::error::Tag $TAG already exists"
             exit 1
           fi
 
